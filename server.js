@@ -91,6 +91,24 @@ app.use((req, res, next) => {
   next();
 });
 
+// Serve same-origin authDomain on authorized Cloud Run hosts (eliminates cross-origin sessionStorage partitioning)
+function getClientFirebaseConfig(req) {
+  if (!firebaseCfg) return null;
+  const host = (req.headers['x-forwarded-host'] || req.headers.host || '').split(',')[0].trim();
+  const isLocal = host.startsWith('localhost') || host.startsWith('127.0.0.1');
+  const isCloudRun = host.endsWith('.run.app') || host.endsWith('.cloud.run');
+  if (!isLocal && isCloudRun) {
+    return { ...firebaseCfg, authDomain: host };
+  }
+  return firebaseCfg;
+}
+
+app.get('/__/firebase/init.json', (req, res) => {
+  const cfg = getClientFirebaseConfig(req);
+  if (!cfg) return res.status(503).json({ error: 'Firebase config not provisioned' });
+  res.json(cfg);
+});
+
 // Transparent reverse proxy for Firebase Auth helper routes (Option 3 best practice)
 const FIREBASE_HOST = firebaseCfg?.projectId ? `https://${firebaseCfg.projectId}.firebaseapp.com` : null;
 if (FIREBASE_HOST) {
@@ -114,9 +132,13 @@ if (FIREBASE_HOST) {
       res.status(upstream.status);
       upstream.headers.forEach((val, key) => {
         const lk = key.toLowerCase();
-        if (['content-encoding', 'content-length', 'transfer-encoding'].includes(lk)) return;
+        if (['content-encoding', 'content-length', 'transfer-encoding', 'set-cookie'].includes(lk)) return;
         res.setHeader(key, val);
       });
+      if (typeof upstream.headers.getSetCookie === 'function') {
+        const cookies = upstream.headers.getSetCookie();
+        if (cookies.length) res.setHeader('set-cookie', cookies);
+      }
       const buf = Buffer.from(await upstream.arrayBuffer());
       res.send(buf);
     } catch (err) {
@@ -127,9 +149,10 @@ if (FIREBASE_HOST) {
 
 app.get('/healthz', (_req, res) => res.status(200).json({ ok: true }));
 
-app.get('/firebase-config.json', (_req, res) => {
-  if (!firebaseCfg) return res.status(503).json({ error: 'Firebase config not provisioned' });
-  res.json(firebaseCfg);
+app.get('/firebase-config.json', (req, res) => {
+  const cfg = getClientFirebaseConfig(req);
+  if (!cfg) return res.status(503).json({ error: 'Firebase config not provisioned' });
+  res.json(cfg);
 });
 
 app.get('/api/app', async (req, res) => {
