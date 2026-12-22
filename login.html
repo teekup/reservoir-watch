@@ -171,7 +171,16 @@
 
   <script type="module">
     import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.1.0/firebase-app.js';
-    import { getAuth, GoogleAuthProvider, signInWithPopup, onAuthStateChanged, signOut } from 'https://www.gstatic.com/firebasejs/11.1.0/firebase-auth.js';
+    import {
+      initializeAuth,
+      browserLocalPersistence,
+      inMemoryPersistence,
+      browserPopupRedirectResolver,
+      GoogleAuthProvider,
+      signInWithPopup,
+      onAuthStateChanged,
+      signOut,
+    } from 'https://www.gstatic.com/firebasejs/11.1.0/firebase-auth.js';
 
     const standaloneUrl = new URL(window.location.href);
     if (standaloneUrl.hostname === '127.0.0.1') {
@@ -179,18 +188,24 @@
       window.location.replace(standaloneUrl.toString());
     }
 
+    // Clear stale OAuth query params if redirected back unexpectedly
+    if (standaloneUrl.searchParams.has('state') || standaloneUrl.searchParams.has('code')) {
+      window.history.replaceState({}, document.title, standaloneUrl.pathname);
+    }
+
     const msgEl = document.getElementById('status-msg');
     const signInBtn = document.getElementById('btn-signin');
     const signOutBtn = document.getElementById('btn-signout');
     const openBrowserLink = document.getElementById('btn-open-browser');
-    openBrowserLink.href = standaloneUrl.toString();
+    openBrowserLink.href = window.location.origin + '/';
 
     const showMsg = (text, kind = 'info') => {
       msgEl.textContent = text;
       msgEl.className = `msg show ${kind}`;
     };
 
-    if (window.self !== window.top) {
+    const isEmbedded = window.self !== window.top;
+    if (isEmbedded) {
       openBrowserLink.classList.remove('hidden');
     }
 
@@ -201,12 +216,19 @@
         return r.json();
       });
       const app = initializeApp(cfg);
-      auth = getAuth(app);
+      auth = initializeAuth(app, {
+        persistence: [browserLocalPersistence, inMemoryPersistence],
+        popupRedirectResolver: browserPopupRedirectResolver,
+      });
     } catch (e) {
-      showMsg('Auth configuration missing.', 'err');
+      showMsg('Auth configuration unavailable. Open in a standard browser tab.', 'err');
+      openBrowserLink.classList.remove('hidden');
       signInBtn.disabled = true;
       throw e;
     }
+
+    const provider = new GoogleAuthProvider();
+    provider.setCustomParameters({ prompt: 'select_account' });
 
     async function loadProtectedApp(user) {
       showMsg(`Verifying ${user.email}...`, 'info');
@@ -228,7 +250,6 @@
         signInBtn.disabled = false;
         return;
       }
-      // Replace document with the authenticated BBMB HydroAtlas app
       const html = await res.text();
       window.__BBMB_USER_EMAIL__ = user.email;
       window.__BBMB_SIGNOUT__ = async () => {
@@ -253,23 +274,28 @@
       }
     });
 
-    signInBtn.addEventListener('click', async () => {
+    signInBtn.addEventListener('click', () => {
       signInBtn.disabled = true;
-      try {
-        await signInWithPopup(auth, new GoogleAuthProvider());
-      } catch (err) {
+      // Call signInWithPopup synchronously inside click handler to avoid popup blockers
+      signInWithPopup(auth, provider, browserPopupRedirectResolver).catch((err) => {
         const code = err?.code || '';
+        const text = err?.message || 'Sign-in failed.';
         if (
           code === 'auth/popup-blocked' ||
           code === 'auth/popup-closed-by-user' ||
           code === 'auth/cancelled-popup-request' ||
-          code === 'auth/unauthorized-domain'
+          code === 'auth/unauthorized-domain' ||
+          code === 'auth/web-storage-unsupported' ||
+          text.toLowerCase().includes('initial state') ||
+          text.toLowerCase().includes('sessionstorage')
         ) {
           openBrowserLink.classList.remove('hidden');
+          showMsg('Open this URL directly in Chrome/Safari (allow popups) to sign in.', 'err');
+        } else {
+          showMsg(text, 'err');
         }
-        showMsg(err?.message || 'Sign-in failed.', 'err');
         signInBtn.disabled = false;
-      }
+      });
     });
 
     signOutBtn.addEventListener('click', async () => {

@@ -86,8 +86,44 @@ app.use((req, res, next) => {
   res.setHeader('Cache-Control', 'no-store');
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+  // Preserve window.opener across Google Sign-In popups
+  res.setHeader('Cross-Origin-Opener-Policy', 'same-origin-allow-popups');
   next();
 });
+
+// Transparent reverse proxy for Firebase Auth helper routes (Option 3 best practice)
+const FIREBASE_HOST = firebaseCfg?.projectId ? `https://${firebaseCfg.projectId}.firebaseapp.com` : null;
+if (FIREBASE_HOST) {
+  app.use(['/__/auth', '/__/firebase'], async (req, res) => {
+    try {
+      const targetUrl = `${FIREBASE_HOST}${req.originalUrl}`;
+      const headers = new Headers();
+      for (const [k, v] of Object.entries(req.headers)) {
+        if (!v) continue;
+        const lk = k.toLowerCase();
+        if (['host', 'connection', 'content-length', 'accept-encoding'].includes(lk)) continue;
+        headers.set(k, Array.isArray(v) ? v.join(', ') : v);
+      }
+      const upstream = await fetch(targetUrl, {
+        method: req.method,
+        headers,
+        body: ['GET', 'HEAD'].includes(req.method) ? undefined : req,
+        duplex: ['GET', 'HEAD'].includes(req.method) ? undefined : 'half',
+        redirect: 'manual',
+      });
+      res.status(upstream.status);
+      upstream.headers.forEach((val, key) => {
+        const lk = key.toLowerCase();
+        if (['content-encoding', 'content-length', 'transfer-encoding'].includes(lk)) return;
+        res.setHeader(key, val);
+      });
+      const buf = Buffer.from(await upstream.arrayBuffer());
+      res.send(buf);
+    } catch (err) {
+      res.status(502).send('Auth proxy error');
+    }
+  });
+}
 
 app.get('/healthz', (_req, res) => res.status(200).json({ ok: true }));
 
