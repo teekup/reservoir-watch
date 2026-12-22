@@ -2,7 +2,7 @@
  * BBMB HydroAtlas — Application Controller
  * Minimal language · Heavy SVG · Real-time seasonal & gate simulation
  */
-import { BBMB_DAMS, MONTHS, getDamSnapshot } from './data.js';
+import { BBMB_DAMS, DAM_SCIENCE, MONTHS, getDamSnapshot } from './data.js';
 import { fmtElev, fmtVol, fmtFlow, fmtFlowNum, flowUnit, fmtMw, fmtDelta } from './units.js';
 import { renderTelemetryStrip } from './svg-gauges.js';
 import { renderCascadeSvg } from './svg-cascade.js';
@@ -10,6 +10,9 @@ import { renderMiniDamSvg, renderCutawaySvg, renderCutawayCard } from './svg-dam
 import { renderBasinMapSvg } from './svg-map.js';
 import { renderHydrographSvg, renderInflowOutflowSvg, renderSankeySvg, renderPowerhouseSvg } from './svg-charts.js';
 import { computeAlerts, renderAlertsGrid, renderGateSimulatorSvg, renderGateImpactSvg, renderOrgApparatusSvg } from './svg-ops.js';
+import { interpolateEAC, elevFromAreaKm2, computeMassBalance, simulateFloodRouting } from './science.js';
+import { renderGorgeElevationSvg, renderMassBalanceSvg, renderEacSedimentSvg, renderWeatherAndFloodSvg, renderNewsroomBriefHtml } from './svg-science.js';
+import { mountTerrainMap, fly3DCameraPreset, fetchElevationProfile, fetchWeatherAndFlood } from './maps-3d.js';
 
 const state = {
   view: 'cascade',
@@ -26,6 +29,19 @@ const state = {
   simLevelFt: 1616,
   simInflowCfs: 10800,
   simGateFt: 0,
+  // 3D Terrain & Satellite Verifier state
+  terrainDamId: 'bhakra',
+  terrainMode: '3d',
+  satAreaOverride: null,
+  // Hydro-Met, Sedimentation & Flood Simulator state
+  hydroDamId: 'bhakra',
+  siltRegime: 'silted2026',
+  floodGatePct: 20,
+  rainMult: 1.0,
+  // Live fetched telemetry caches
+  weatherByDam: {},
+  elevByDam: {},
+  lastTerrainKey: '',
 };
 
 const $ = (sel) => document.querySelector(sel);
@@ -117,6 +133,14 @@ function renderAll() {
     $('#alerts-grid').innerHTML = renderAlertsGrid(alerts);
     renderGateSim();
     $('#org-svg-container').innerHTML = renderOrgApparatusSvg();
+  }
+
+  if (state.view === 'terrain') {
+    renderTerrainView();
+  }
+
+  if (state.view === 'hydromet') {
+    renderHydroMetView();
   }
 
   // Refresh open drawer if visible
@@ -490,14 +514,238 @@ function init() {
   $('#btn-export-csv').addEventListener('click', exportCsv);
   $('#btn-download-svg').addEventListener('click', downloadCutawaySvg);
 
-  // Drawer close
+  // Drawer & Newsroom close
   $('#btn-close-drawer').addEventListener('click', closeDrawer);
   $('#drawer-backdrop').addEventListener('click', closeDrawer);
+  $('#btn-newsroom').addEventListener('click', openNewsroom);
   window.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape') closeDrawer();
+    if (e.key === 'Escape') {
+      closeDrawer();
+      closeNewsroom();
+    }
+  });
+
+  // 3D·SAT mode & camera presets
+  $$('[data-tmode]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      state.terrainMode = btn.dataset.tmode;
+      $$('[data-tmode]').forEach((b) => b.classList.toggle('active', b.dataset.tmode === state.terrainMode));
+      state.lastTerrainKey = '';
+      renderTerrainView();
+    });
+  });
+  $$('[data-cam]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      fly3DCameraPreset(damById(state.terrainDamId), btn.dataset.cam);
+    });
+  });
+
+  // HYDRO·MET silt regime & flood simulation sliders
+  $$('[data-silt]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      state.siltRegime = btn.dataset.silt;
+      $$('[data-silt]').forEach((b) => b.classList.toggle('active', b.dataset.silt === state.siltRegime));
+      renderHydroMetView();
+    });
+  });
+  $('#flood-gate-slider').addEventListener('input', (e) => {
+    state.floodGatePct = Number(e.target.value);
+    renderHydroMetView();
+  });
+  $('#flood-rain-slider').addEventListener('input', (e) => {
+    state.rainMult = Number(e.target.value);
+    renderHydroMetView();
   });
 
   renderAll();
 }
 
+/* ---------------- View 7: 3D·SAT & Elevation Verification ---------------- */
+function renderTerrainView() {
+  const dam = damById(state.terrainDamId);
+  const sci = DAM_SCIENCE[dam.id];
+  const snap = getDamSnapshot(dam, state.monthIdx);
+
+  $('#terrain-title').textContent = `${dam.name.toUpperCase()} · ${dam.reservoir.toUpperCase()}`;
+  $('#terrain-coords').textContent = `${dam.coords.lat.toFixed(4)}°N · ${dam.coords.lon.toFixed(4)}°E`;
+  $('#terrain-dam-selector').innerHTML = BBMB_DAMS.map((d) =>
+    `<button class="chip ${d.id === dam.id ? 'active' : ''}" data-terrain-dam="${d.id}">${d.code}</button>`
+  ).join('');
+  $$('#terrain-dam-selector .chip').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      state.terrainDamId = btn.dataset.terrainDam;
+      state.satAreaOverride = null;
+      state.lastTerrainKey = '';
+      renderTerrainView();
+    });
+  });
+
+  // Real Wikimedia Commons Photo
+  $('#dam-photo-box').innerHTML = `
+    <figure class="dam-photo-fig">
+      <img src="${sci.photo.url}" alt="${sci.photo.caption}" loading="lazy" referrerpolicy="no-referrer" />
+      <figcaption class="dam-photo-cap">
+        <span>${sci.photo.caption}</span>
+        <a href="${sci.photo.sourceUrl}" target="_blank" rel="noopener">${sci.photo.credit} ↗</a>
+      </figcaption>
+    </figure>
+  `;
+
+  // Satellite Water-Spread Area -> Elevation Verifier
+  renderSatVerifyBox(dam, snap);
+
+  // Google Maps 3D / 2D / Static Sat mount (only remount when dam or mode changes)
+  const terrainKey = `${dam.id}:${state.terrainMode}`;
+  if (state.lastTerrainKey !== terrainKey) {
+    state.lastTerrainKey = terrainKey;
+    mountTerrainMap($('#map-3d-host'), $('#terrain-alert'), dam, state.terrainMode);
+  }
+
+  // Google Elevation API Gorge Cross-Section
+  const cachedElev = state.elevByDam[dam.id];
+  $('#gorge-svg-container').innerHTML = renderGorgeElevationSvg(dam, cachedElev, snap.elevFt, state.unit);
+  if (cachedElev && !cachedElev._loading && !cachedElev._err) {
+    const deltaFt = snap.elevFt - (sci.gorgePath.bedM / 0.3048);
+    $('#gorge-delta-tag').textContent = `DEPTH OVER BED ~${fmtElev(Math.max(0, deltaFt), state.unit, 0)}`;
+    $('#terrain-dem-tag').textContent = `DEM ${cachedElev.minM.toFixed(0)}m–${cachedElev.maxM.toFixed(0)}m`;
+  } else if (!cachedElev) {
+    state.elevByDam[dam.id] = { _loading: true };
+    fetchElevationProfile(dam.id)
+      .then((data) => {
+        state.elevByDam[dam.id] = data;
+        if (state.view === 'terrain' && state.terrainDamId === dam.id) renderTerrainView();
+      })
+      .catch((err) => {
+        state.elevByDam[dam.id] = { _err: err?.message || 'Unavailable', samples: [] };
+        $('#gorge-delta-tag').textContent = `ELEVATION: ${state.elevByDam[dam.id]._err}`;
+      });
+  }
+}
+
+function renderSatVerifyBox(dam, snap) {
+  const sci = DAM_SCIENCE[dam.id];
+  const pts = sci.eacCurve;
+  const minArea = pts[0].areaKm2;
+  const maxArea = pts[pts.length - 1].areaKm2;
+  const gaugeEac = interpolateEAC(dam.id, snap.elevFt, state.siltRegime);
+  const activeArea = state.satAreaOverride ?? gaugeEac.areaKm2;
+  const satInferredFt = elevFromAreaKm2(dam.id, activeArea);
+  const diffFt = satInferredFt - snap.elevFt;
+
+  $('#sat-verify-body').innerHTML = `
+    <div class="sat-verify-wrap">
+      <div class="slider-row">
+        <div class="slider-lbl"><span class="mono">OBSERVED WATER SPREAD</span><strong class="mono">${activeArea.toFixed(2)} km²</strong></div>
+        <input type="range" id="sat-area-slider" min="${minArea.toFixed(1)}" max="${maxArea.toFixed(1)}" step="${Math.max(0.05, (maxArea - minArea) / 60).toFixed(2)}" value="${activeArea.toFixed(2)}" />
+      </div>
+      <div class="verify-kv">
+        <div class="dkv"><div class="dkv-k">SAT-INFERRED LEVEL</div><div class="dkv-v" style="color:var(--accent)">${fmtElev(satInferredFt, state.unit, 1)}</div></div>
+        <div class="dkv"><div class="dkv-k">GAUGE VS SATELLITE</div><div class="dkv-v" style="color:${Math.abs(diffFt) <= 3 ? 'var(--st-high)' : 'var(--st-watch)'}">${diffFt >= 0 ? '+' : '−'}${fmtElev(Math.abs(diffFt), state.unit, 1)}</div></div>
+        <div class="dkv"><div class="dkv-k">EXPECTED SPREAD</div><div class="dkv-v">${gaugeEac.areaKm2.toFixed(2)} km²</div></div>
+        <div class="dkv"><div class="dkv-k">SILT OFFSET (${dam.siltLossPct}%)</div><div class="dkv-v">−${fmtVol(gaugeEac.siltLostMcm, state.unit)}</div></div>
+      </div>
+    </div>
+  `;
+  $('#sat-area-slider').addEventListener('input', (e) => {
+    state.satAreaOverride = Number(e.target.value);
+    renderSatVerifyBox(dam, snap);
+  });
+}
+
+/* ---------------- View 8: HYDRO·MET (Weather, Mass Balance, E-A-C, Flood Hub) ---------------- */
+function renderHydroMetView() {
+  const dam = damById(state.hydroDamId);
+  const sci = DAM_SCIENCE[dam.id];
+  const snap = getDamSnapshot(dam, state.monthIdx);
+
+  $('#hydro-title').textContent = `${dam.name.toUpperCase()} · CATCHMENT MET & BALANCE`;
+  $('#hydro-dam-selector').innerHTML = BBMB_DAMS.map((d) =>
+    `<button class="chip ${d.id === dam.id ? 'active' : ''}" data-hydro-dam="${d.id}">${d.code}</button>`
+  ).join('');
+  $$('#hydro-dam-selector .chip').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      state.hydroDamId = btn.dataset.hydroDam;
+      renderHydroMetView();
+    });
+  });
+
+  let wx = state.weatherByDam[dam.id];
+  if (!wx) {
+    state.weatherByDam[dam.id] = { _loading: true };
+    fetchWeatherAndFlood(dam.id)
+      .then((data) => {
+        state.weatherByDam[dam.id] = data;
+        if (state.view === 'hydromet' && state.hydroDamId === dam.id) renderHydroMetView();
+      })
+      .catch((err) => {
+        state.weatherByDam[dam.id] = { _err: err?.message || 'Weather offline', current: {}, daily: [], glofasDaily: [] };
+      });
+  }
+
+  const curW = wx?.current || {};
+  $('#hydro-source-tag').textContent = wx && !wx._loading
+    ? (wx.weatherSource || 'ECMWF + GLOFAS')
+    : 'FETCHING LIVE MET...';
+
+  const nextRainMm = (wx?.daily || []).slice(0, 3).reduce((acc, d) => acc + (d.precipMm || 0), 0);
+  const glofasPeak = (wx?.glofasDaily || []).reduce((acc, g) => Math.max(acc, g.dischargeMaxM3s || 0), 0);
+
+  const balance = computeMassBalance(dam, state.monthIdx, wx, state.siltRegime);
+  $('#weather-strip').innerHTML = `
+    <div class="wx-card"><div class="wx-k mono">AIR TEMP · RH</div><div class="wx-v mono">${curW.tempC != null ? `${curW.tempC.toFixed(1)}°C` : '--'}</div><div class="wx-sub mono">RH ${curW.humidityPct ?? '--'}% · ${curW.condition || 'Live'}</div></div>
+    <div class="wx-card"><div class="wx-k mono">WIND · CLOUD</div><div class="wx-v mono">${curW.windKmh != null ? `${curW.windKmh.toFixed(1)} km/h` : '--'}</div><div class="wx-sub mono">CLOUD ${curW.cloudCoverPct ?? '--'}% · ${curW.pressureHpa ? `${curW.pressureHpa.toFixed(0)} hPa` : 'Surface'}</div></div>
+    <div class="wx-card"><div class="wx-k mono">72H CATCHMENT QPF</div><div class="wx-v mono">${nextRainMm.toFixed(1)} mm</div><div class="wx-sub mono">SNOW ${((wx?.daily?.[0]?.snowfallMm) || 0).toFixed(1)} mm</div></div>
+    <div class="wx-card"><div class="wx-k mono">LAKE EVAPORATION</div><div class="wx-v mono">${balance.evap.mmDay.toFixed(2)} mm/d</div><div class="wx-sub mono">−${fmtFlow(balance.evap.cfs, state.unit)} LOSS</div></div>
+    <div class="wx-card"><div class="wx-k mono">GLOFAS FLOOD PEAK</div><div class="wx-v mono">${glofasPeak ? `${glofasPeak.toFixed(0)} m³/s` : 'BASELINE'}</div><div class="wx-sub mono">GMP WX: ${wx?.googleWeatherStatus || 'CHECKING'}</div></div>
+  `;
+
+  $('#balance-svg-container').innerHTML = renderMassBalanceSvg(dam, balance, state.unit);
+
+  const curEac = interpolateEAC(dam.id, snap.elevFt, state.siltRegime);
+  const siltPct = curEac.designMcm > 0 ? Math.round((curEac.siltLostMcm / curEac.designMcm) * 100) : 0;
+  $('#eac-loss-tag').textContent = state.siltRegime === 'design'
+    ? '0% DESIGN BASELINE'
+    : `−${fmtVol(curEac.siltLostMcm, state.unit)} (−${siltPct}%)`;
+  $('#eac-svg-container').innerHTML = renderEacSedimentSvg(dam, snap.elevFt, state.siltRegime, state.unit);
+
+  $('#lbl-flood-gate').textContent = `${state.floodGatePct}%`;
+  $('#lbl-rain-mult').textContent = `${state.rainMult.toFixed(2)}×`;
+  const floodSim = simulateFloodRouting({
+    dam,
+    baseElevFt: snap.elevFt,
+    monthIdx: state.monthIdx,
+    dailyWeather: wx?.daily || [],
+    glofasDaily: wx?.glofasDaily || [],
+    siltRegime: state.siltRegime,
+    gateOpeningPct: state.floodGatePct,
+    rainMultiplier: state.rainMult,
+  });
+  $('#flood-svg-container').innerHTML = renderWeatherAndFloodSvg(dam, floodSim, state.unit);
+  $('#floodhub-link').href = sci.floodHub.url;
+  $('#floodhub-meta').innerHTML = `
+    <span>STATION: ${sci.floodHub.stationName}</span>
+    <span>DS GAUGE: ${sci.floodHub.riverGauge} (TRAVEL ${sci.floodHub.travelHrs}h)</span>
+    <span style="color:${floodSim.exceedsFrl ? 'var(--st-low)' : 'var(--st-high)'}">${floodSim.exceedsFrl ? 'SPILL / FRL EXCEEDANCE PROJECTED' : 'WITHIN SAFE FLOOD CUSHION'}</span>
+  `;
+}
+
+/* ---------------- Newsroom / Broadcast Briefing Modal ---------------- */
+function openNewsroom() {
+  const modal = $('#newsroom-modal');
+  modal.hidden = false;
+  modal.innerHTML = renderNewsroomBriefHtml(state.monthIdx, state.unit, state.weatherByDam);
+  $('#btn-close-newsroom').addEventListener('click', closeNewsroom);
+  $('#btn-copy-script').addEventListener('click', (e) => {
+    const txt = e.currentTarget.dataset.script || '';
+    navigator.clipboard?.writeText(txt).catch(() => {});
+    e.currentTarget.textContent = 'COPIED TO CLIPBOARD ✓';
+  });
+}
+
+function closeNewsroom() {
+  const modal = $('#newsroom-modal');
+  if (modal) modal.hidden = true;
+}
+
 init();
+

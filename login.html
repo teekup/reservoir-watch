@@ -252,6 +252,8 @@
       }
       const html = await res.text();
       window.__BBMB_USER_EMAIL__ = user.email;
+      window.__BBMB_ID_TOKEN__ = idToken;
+      window.__BBMB_GET_TOKEN__ = async () => (auth.currentUser ? auth.currentUser.getIdToken() : idToken);
       window.__BBMB_SIGNOUT__ = async () => {
         await signOut(auth);
         window.location.reload();

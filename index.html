@@ -10,6 +10,14 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="css/styles.css" />
+  <script>window.process = window.process || { env: { NODE_ENV: 'production' } };</script>
+  <script type="importmap">
+  {
+    "imports": {
+      "@googlemaps/js-api-loader": "/vendor/js-api-loader/index.js"
+    }
+  }
+  </script>
 </head>
 <body>
   <!-- Shared SVG definitions for gradients, patterns, glows -->
@@ -127,9 +135,21 @@
           <svg viewBox="0 0 18 18" width="14" height="14" aria-hidden="true"><path d="M3 4 H15 V14 H3 Z M3 9 H15 M9 4 V14" fill="none" stroke="currentColor" stroke-width="1.4"/><circle cx="9" cy="9" r="2" fill="currentColor"/></svg>
           <span>OPS</span>
         </button>
+        <button class="nav-tab" data-view="terrain" id="tab-terrain">
+          <svg viewBox="0 0 18 18" width="14" height="14" aria-hidden="true"><polygon points="2,14 7,5 11,10 13,7 16,14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><circle cx="13" cy="4" r="1.5" fill="currentColor"/></svg>
+          <span>3D·SAT</span>
+        </button>
+        <button class="nav-tab" data-view="hydromet" id="tab-hydromet">
+          <svg viewBox="0 0 18 18" width="14" height="14" aria-hidden="true"><path d="M4 11 C4 8 6.5 6 9 6 C11.5 6 14 8 14 11" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path d="M6 14.5 L7 12 M9 15 L9 12 M12 14.5 L11 12" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+          <span>HYDRO·MET</span>
+        </button>
       </nav>
 
       <div class="controls">
+        <button class="alert-pill mono" id="btn-newsroom" title="Broadcast Anchor Briefing">
+          <span class="dot-live"></span>
+          <span>BRIEF</span>
+        </button>
         <button class="alert-pill mono" id="btn-alerts" title="Active Alerts" aria-label="View BBMB alerts">
           <svg viewBox="0 0 18 18" width="13" height="13" aria-hidden="true"><path d="M9 2.5 L15.5 14 H2.5 Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><line x1="9" y1="7" x2="9" y2="10.2" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><circle cx="9" cy="12.2" r="0.9" fill="currentColor"/></svg>
           <span id="alert-count">0</span>
@@ -323,6 +343,140 @@
           <div class="org-wrap" id="org-svg-container"></div>
         </div>
       </section>
+
+      <!-- View 7: 3D·SAT (Google Maps 3D Terrain, Satellite, Elevation Gorge Profile, Water-Spread Check & Real Photo) -->
+      <section class="view" id="view-terrain">
+        <div class="terrain-grid">
+          <div class="panel panel-3d">
+            <div class="panel-head">
+              <div class="panel-title-group">
+                <span class="dot-live"></span>
+                <h2 id="terrain-title">BHAKRA · 3D SATELLITE</h2>
+                <span class="tag mono" id="terrain-coords">31.4107°N · 76.4328°E</span>
+              </div>
+              <div class="chip-group" id="terrain-dam-selector"></div>
+            </div>
+            <div class="terrain-toolbar">
+              <div class="unit-toggle" role="group" aria-label="Map layer mode">
+                <button class="unit-btn active" data-tmode="3d">3D TERRAIN</button>
+                <button class="unit-btn" data-tmode="sat2d">2D SAT</button>
+                <button class="unit-btn" data-tmode="terrain2d">2D RELIEF</button>
+                <button class="unit-btn" data-tmode="static">STATIC SAT</button>
+              </div>
+              <div class="chip-group" id="terrain-cam-presets">
+                <button class="chip" data-cam="overview">GORGE VISTA</button>
+                <button class="chip" data-cam="axis">DAM CREST</button>
+                <button class="chip" data-cam="reservoir">LAKE EXPANSE</button>
+              </div>
+            </div>
+            <div id="terrain-alert" class="gmp-alert mono" role="alert" hidden></div>
+            <div class="map-3d-host" id="map-3d-host"></div>
+            <div class="gmp-footer mono">
+              <span>Google Maps Platform · <a href="https://maps.google.com/help/terms_maps/" target="_blank" rel="noopener">End User Terms</a> · <a href="https://policies.google.com/privacy" target="_blank" rel="noopener">Privacy</a></span>
+              <span id="terrain-dem-tag">ELEVATION VERIFIED</span>
+            </div>
+          </div>
+
+          <div class="terrain-side">
+            <!-- Real Licensed Dam Photograph -->
+            <div class="panel photo-panel">
+              <div class="panel-head">
+                <div class="panel-title-group">
+                  <h2>VERIFIED SITE PHOTO</h2>
+                  <span class="tag mono">COMMONS</span>
+                </div>
+              </div>
+              <div id="dam-photo-box"></div>
+            </div>
+
+            <!-- Satellite Water-Spread Area -> Elevation Cross-Verifier -->
+            <div class="panel verify-panel">
+              <div class="panel-head">
+                <div class="panel-title-group">
+                  <h2>SATELLITE LEVEL CHECK</h2>
+                  <span class="tag mono">SENTINEL-2 E-A-C</span>
+                </div>
+              </div>
+              <div id="sat-verify-body"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Live Google Elevation Gorge Cross-Section -->
+        <div class="panel panel-gorge">
+          <div class="panel-head">
+            <div class="panel-title-group">
+              <h2>GORGE DEM TRANSECT</h2>
+              <span class="tag mono">GOOGLE ELEVATION API · 32 SAMPLES</span>
+            </div>
+            <span class="tag mono" id="gorge-delta-tag">GAUGE VS DEM</span>
+          </div>
+          <div class="gorge-wrap" id="gorge-svg-container"></div>
+        </div>
+      </section>
+
+      <!-- View 8: HYDRO·MET (Live Weather, All-Inputs/Outputs Mass Balance, Sedimentation E-A-C & Google Flood Hub Routing) -->
+      <section class="view" id="view-hydromet">
+        <div class="panel panel-weather">
+          <div class="panel-head">
+            <div class="panel-title-group">
+              <span class="dot-live"></span>
+              <h2 id="hydro-title">BHAKRA · LIVE CATCHMENT MET</h2>
+              <span class="tag mono" id="hydro-source-tag">SYNCING...</span>
+            </div>
+            <div class="chip-group" id="hydro-dam-selector"></div>
+          </div>
+          <div class="weather-strip" id="weather-strip"></div>
+        </div>
+
+        <div class="panel panel-balance">
+          <div class="panel-head">
+            <div class="panel-title-group">
+              <h2>COMPLETE WATER BALANCE</h2>
+              <span class="tag mono">INPUTS ⇄ POOL ⇄ OUTPUTS + EVAP + SEEPAGE</span>
+            </div>
+            <div class="unit-toggle" role="group" aria-label="Sedimentation regime">
+              <button class="unit-btn" data-silt="design">DESIGN (0%)</button>
+              <button class="unit-btn active" data-silt="silted2026">2026 SILTED</button>
+              <button class="unit-btn" data-silt="future2035">2035 PROJ</button>
+            </div>
+          </div>
+          <div class="balance-wrap" id="balance-svg-container"></div>
+        </div>
+
+        <div class="hydromet-split">
+          <div class="panel panel-eac">
+            <div class="panel-head">
+              <div class="panel-title-group">
+                <h2>SEDIMENTATION E-A-C</h2>
+                <span class="tag mono">CWC BATHYMETRY</span>
+              </div>
+              <span class="tag mono" id="eac-loss-tag">SILT LOSS</span>
+            </div>
+            <div class="eac-wrap" id="eac-svg-container"></div>
+          </div>
+
+          <div class="panel panel-floodhub">
+            <div class="panel-head">
+              <div class="panel-title-group">
+                <h2>GOOGLE FLOOD HUB &amp; ROUTING</h2>
+                <span class="tag mono">GLOFAS + SCS-CN</span>
+              </div>
+              <a class="chip active" id="floodhub-link" href="https://sites.research.google/floods/" target="_blank" rel="noopener">OPEN FLOOD HUB ↗</a>
+            </div>
+            <div class="sim-controls-inline">
+              <label class="mono">SPILLWAY GATE <strong id="lbl-flood-gate">20%</strong>
+                <input type="range" id="flood-gate-slider" min="0" max="100" step="5" value="20" />
+              </label>
+              <label class="mono">STORM MULTIPLIER <strong id="lbl-rain-mult">1.0×</strong>
+                <input type="range" id="flood-rain-slider" min="0.5" max="4.0" step="0.25" value="1.0" />
+              </label>
+            </div>
+            <div class="flood-wrap" id="flood-svg-container"></div>
+            <div class="floodhub-footer mono" id="floodhub-meta"></div>
+          </div>
+        </div>
+      </section>
     </main>
 
     <!-- Bottom 2026 Seasonal Time-Scrubber Dock -->
@@ -363,6 +517,9 @@
     </div>
     <div class="drawer-body" id="drawer-body"></div>
   </aside>
+
+  <!-- Newsroom / Broadcast Briefing Modal -->
+  <div class="newsroom-modal" id="newsroom-modal" hidden></div>
 
   <!-- Dynamic Floating SVG Tooltip -->
   <div class="svg-tooltip" id="svg-tooltip" role="tooltip"></div>
