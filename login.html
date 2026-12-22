@@ -1,0 +1,281 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BBMB HydroAtlas — Private Access</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 36'%3E%3Crect width='36' height='36' rx='8' fill='%230b1724'/%3E%3Cpath d='M5 21 C10 17 13 24 18 20 L18 31 L5 31 Z' fill='%230ea5e9'/%3E%3Cpolygon points='18,7 22,7 29,31 18,31' fill='%2394a3b8'/%3E%3Ccircle cx='30' cy='10' r='2.5' fill='%2310b981'/%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #060e16;
+      --panel: #0b1724;
+      --elev: #102133;
+      --border: rgba(148, 179, 206, 0.18);
+      --ink: #ecf4fb;
+      --muted: #8ea7bd;
+      --accent: #22d3ee;
+      --low: #f43f5e;
+      --high: #10b981;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      height: 100%;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: 'Space Grotesk', system-ui, sans-serif;
+    }
+    body {
+      display: grid;
+      place-items: center;
+      padding: 20px;
+      background-image:
+        radial-gradient(ellipse 60% 45% at 18% 10%, rgba(14, 165, 233, 0.12), transparent 62%),
+        radial-gradient(ellipse 50% 40% at 85% 90%, rgba(45, 212, 191, 0.08), transparent 60%);
+    }
+    .gate {
+      width: min(400px, 100%);
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 32px 28px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 18px;
+      box-shadow: 0 22px 54px rgba(0, 0, 0, 0.5);
+    }
+    .badge {
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 10px;
+      font-weight: 600;
+      letter-spacing: 0.12em;
+      color: var(--accent);
+      background: rgba(34, 211, 238, 0.1);
+      border: 1px solid rgba(34, 211, 238, 0.28);
+      padding: 4px 10px;
+      border-radius: 999px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .dot {
+      width: 6px; height: 6px; border-radius: 50%; background: var(--accent);
+    }
+    h1 {
+      font-size: 22px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+    .sub {
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 11px;
+      color: var(--muted);
+      letter-spacing: 0.05em;
+    }
+    .btn {
+      width: 100%;
+      border: 1px solid var(--accent);
+      background: rgba(34, 211, 238, 0.12);
+      color: var(--ink);
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      padding: 13px 16px;
+      border-radius: 10px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      transition: background 0.18s ease, transform 0.15s ease;
+    }
+    .btn:hover:not(:disabled) {
+      background: rgba(34, 211, 238, 0.22);
+      transform: translateY(-1px);
+    }
+    .btn:disabled { opacity: 0.6; cursor: wait; }
+    .btn-ghost {
+      width: 100%;
+      border: 1px solid var(--border);
+      background: transparent;
+      color: var(--muted);
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 11px;
+      padding: 9px 12px;
+      border-radius: 8px;
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-block;
+    }
+    .btn-ghost:hover { color: var(--ink); border-color: var(--accent); }
+    .msg {
+      width: 100%;
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 11px;
+      line-height: 1.5;
+      padding: 10px 12px;
+      border-radius: 8px;
+      display: none;
+    }
+    .msg.show { display: block; }
+    .msg.err {
+      color: #fda4af;
+      background: rgba(244, 63, 94, 0.12);
+      border: 1px solid rgba(244, 63, 94, 0.4);
+    }
+    .msg.info {
+      color: var(--accent);
+      background: rgba(34, 211, 238, 0.08);
+      border: 1px solid rgba(34, 211, 238, 0.28);
+    }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <main class="gate">
+    <svg viewBox="0 0 64 64" width="58" height="58" aria-hidden="true">
+      <rect x="4" y="4" width="56" height="56" rx="14" fill="#102133" stroke="rgba(148,179,206,0.3)" stroke-width="1.5"/>
+      <path d="M11 37 C19 30, 24 43, 33 35 L33 52 L11 52 Z" fill="#0ea5e9" opacity="0.88"/>
+      <path d="M11 30 C19 23, 24 36, 33 28" fill="none" stroke="#22d3ee" stroke-width="2.4" stroke-linecap="round"/>
+      <polygon points="33,15 40,15 50,52 33,52" fill="#94a3b8"/>
+      <circle cx="51" cy="20" r="4" fill="#10b981"/>
+      <circle cx="51" cy="20" r="7.5" fill="none" stroke="#10b981" stroke-width="1" opacity="0.4"/>
+    </svg>
+
+    <span class="badge"><i class="dot"></i>PRIVATE TELEMETRY</span>
+    <div>
+      <h1>BBMB HydroAtlas</h1>
+      <p class="sub">31.4°N · 76.4°E · AUTHORIZED ONLY</p>
+    </div>
+
+    <div class="msg" id="status-msg" role="alert"></div>
+
+    <button class="btn" id="btn-signin">
+      <svg viewBox="0 0 18 18" width="16" height="16" aria-hidden="true">
+        <path fill="#4285F4" d="M17.64 9.2c0-.64-.06-1.25-.16-1.84H9v3.48h4.84a4.14 4.14 0 0 1-1.8 2.72v2.26h2.9c1.7-1.57 2.7-3.88 2.7-6.62z"/>
+        <path fill="#34A853" d="M9 18c2.43 0 4.47-.8 5.96-2.18l-2.9-2.26c-.8.54-1.84.86-3.06.86-2.35 0-4.34-1.59-5.05-3.72H.96v2.33A9 9 0 0 0 9 18z"/>
+        <path fill="#FBBC05" d="M3.95 10.7a5.4 5.4 0 0 1 0-3.4V4.97H.96a9 9 0 0 0 0 8.06l2.99-2.33z"/>
+        <path fill="#EA4335" d="M9 3.58c1.32 0 2.5.45 3.44 1.35l2.58-2.58C13.46.89 11.43 0 9 0A9 9 0 0 0 .96 4.97L3.95 7.3C4.66 5.17 6.65 3.58 9 3.58z"/>
+      </svg>
+      <span>SIGN IN WITH GOOGLE</span>
+    </button>
+
+    <button class="btn-ghost hidden" id="btn-signout">SIGN OUT</button>
+    <a class="btn-ghost hidden" id="btn-open-browser" target="_blank" rel="noopener noreferrer">Open in Browser to Sign In</a>
+  </main>
+
+  <script type="module">
+    import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.1.0/firebase-app.js';
+    import { getAuth, GoogleAuthProvider, signInWithPopup, onAuthStateChanged, signOut } from 'https://www.gstatic.com/firebasejs/11.1.0/firebase-auth.js';
+
+    const standaloneUrl = new URL(window.location.href);
+    if (standaloneUrl.hostname === '127.0.0.1') {
+      standaloneUrl.hostname = 'localhost';
+      window.location.replace(standaloneUrl.toString());
+    }
+
+    const msgEl = document.getElementById('status-msg');
+    const signInBtn = document.getElementById('btn-signin');
+    const signOutBtn = document.getElementById('btn-signout');
+    const openBrowserLink = document.getElementById('btn-open-browser');
+    openBrowserLink.href = standaloneUrl.toString();
+
+    const showMsg = (text, kind = 'info') => {
+      msgEl.textContent = text;
+      msgEl.className = `msg show ${kind}`;
+    };
+
+    if (window.self !== window.top) {
+      openBrowserLink.classList.remove('hidden');
+    }
+
+    let auth;
+    try {
+      const cfg = await fetch('/firebase-config.json').then((r) => {
+        if (!r.ok) throw new Error('Config unavailable');
+        return r.json();
+      });
+      const app = initializeApp(cfg);
+      auth = getAuth(app);
+    } catch (e) {
+      showMsg('Auth configuration missing.', 'err');
+      signInBtn.disabled = true;
+      throw e;
+    }
+
+    async function loadProtectedApp(user) {
+      showMsg(`Verifying ${user.email}...`, 'info');
+      signInBtn.disabled = true;
+      const idToken = await user.getIdToken(true);
+      const res = await fetch('/api/app', {
+        headers: { Authorization: `Bearer ${idToken}` },
+      });
+      if (res.status === 403) {
+        const body = await res.json().catch(() => ({}));
+        showMsg(`ACCESS DENIED · ${body.email || user.email}`, 'err');
+        signInBtn.disabled = false;
+        signInBtn.classList.add('hidden');
+        signOutBtn.classList.remove('hidden');
+        return;
+      }
+      if (!res.ok) {
+        showMsg(`Server error (${res.status}).`, 'err');
+        signInBtn.disabled = false;
+        return;
+      }
+      // Replace document with the authenticated BBMB HydroAtlas app
+      const html = await res.text();
+      window.__BBMB_USER_EMAIL__ = user.email;
+      window.__BBMB_SIGNOUT__ = async () => {
+        await signOut(auth);
+        window.location.reload();
+      };
+      document.open();
+      document.write(html);
+      document.close();
+    }
+
+    onAuthStateChanged(auth, (user) => {
+      if (user) {
+        loadProtectedApp(user).catch((err) => {
+          showMsg(err?.message || 'Verification failed.', 'err');
+          signInBtn.disabled = false;
+        });
+      } else {
+        signInBtn.classList.remove('hidden');
+        signOutBtn.classList.add('hidden');
+        signInBtn.disabled = false;
+      }
+    });
+
+    signInBtn.addEventListener('click', async () => {
+      signInBtn.disabled = true;
+      try {
+        await signInWithPopup(auth, new GoogleAuthProvider());
+      } catch (err) {
+        const code = err?.code || '';
+        if (
+          code === 'auth/popup-blocked' ||
+          code === 'auth/popup-closed-by-user' ||
+          code === 'auth/cancelled-popup-request' ||
+          code === 'auth/unauthorized-domain'
+        ) {
+          openBrowserLink.classList.remove('hidden');
+        }
+        showMsg(err?.message || 'Sign-in failed.', 'err');
+        signInBtn.disabled = false;
+      }
+    });
+
+    signOutBtn.addEventListener('click', async () => {
+      await signOut(auth);
+      msgEl.className = 'msg';
+    });
+  </script>
+</body>
+</html>
