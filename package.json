@@ -1,0 +1,12 @@
+{
+  "name": "bbmb-reservoir-atlas",
+  "version": "1.0.0",
+  "private": true,
+  "description": "SVG-first interactive telemetry and hydrology visualizer for all dams and powerhouses under the Bhakra Beas Management Board (BBMB), India.",
+  "scripts": {
+    "dev": "python3 -m http.server 4173",
+    "start": "python3 -m http.server 4173"
+  },
+  "keywords": ["bbmb", "bhakra", "pong", "pandoh", "nangal", "reservoir", "svg", "india", "hydrology"],
+  "license": "MIT"
+}
