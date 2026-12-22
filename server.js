@@ -68,11 +68,11 @@ function buildAuthenticatedBundle() {
         </button>`;
 
   return html
-    .replace('<link rel="stylesheet" href="css/styles.css" />', `<style>${css}</style>`)
-    .replace('<button class="icon-btn" id="btn-theme"', `${signOutBtn}\n        <button class="icon-btn" id="btn-theme"`)
+    .replace('<link rel="stylesheet" href="css/styles.css" />', () => `<style>${css}</style>`)
+    .replace('<button class="icon-btn" id="btn-theme"', () => `${signOutBtn}\n        <button class="icon-btn" id="btn-theme"`)
     .replace(
       '<script type="module" src="js/app.js"></script>',
-      `<script type="module">\n${bundledJs}\n</script>`
+      () => `<script type="module">\n${bundledJs}\n</script>`
     );
 }
 
