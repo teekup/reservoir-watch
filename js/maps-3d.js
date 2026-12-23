@@ -51,6 +51,15 @@ export async function fetchWeatherAndFlood(damId) {
   return res.json();
 }
 
+export async function fetchGoogleFlood(damId) {
+  const res = await bbmbAuthedFetch(`/api/google-flood?damId=${encodeURIComponent(damId)}`);
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err.error || `Google Flood HTTP ${res.status}`);
+  }
+  return res.json();
+}
+
 export async function loadStaticSatelliteBlob(damId, maptype = 'hybrid', zoom = 14) {
   const res = await bbmbAuthedFetch(
     `/api/satellite-image?damId=${encodeURIComponent(damId)}&maptype=${encodeURIComponent(maptype)}&zoom=${zoom}`

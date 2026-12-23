@@ -12,7 +12,8 @@ import { renderHydrographSvg, renderInflowOutflowSvg, renderSankeySvg, renderPow
 import { computeAlerts, renderAlertsGrid, renderGateSimulatorSvg, renderGateImpactSvg, renderOrgApparatusSvg } from './svg-ops.js';
 import { interpolateEAC, elevFromAreaKm2, computeMassBalance, simulateFloodRouting } from './science.js';
 import { renderGorgeElevationSvg, renderMassBalanceSvg, renderEacSedimentSvg, renderWeatherAndFloodSvg, renderNewsroomBriefHtml } from './svg-science.js';
-import { mountTerrainMap, fly3DCameraPreset, fetchElevationProfile, fetchWeatherAndFlood } from './maps-3d.js';
+import { mountTerrainMap, fly3DCameraPreset, fetchElevationProfile, fetchWeatherAndFlood, fetchGoogleFlood } from './maps-3d.js';
+import { renderHomeHeroBanner, renderFriendlyDamCards, renderFloodEnsembleSvg, renderGoogleFloodHubCorridors, computeFloodRiskLevel } from './friendly.js';
 
 const state = {
   view: 'cascade',
@@ -38,6 +39,11 @@ const state = {
   siltRegime: 'silted2026',
   floodGatePct: 20,
   rainMult: 1.0,
+  // Google Flood Forecasting Hub state
+  floodDamId: 'bhakra',
+  ffRainMult: 1.0,
+  ffGatePct: 20,
+  googleFloodByDam: {},
   // Live fetched telemetry caches
   weatherByDam: {},
   elevByDam: {},
@@ -80,23 +86,34 @@ function renderAll() {
 
   // Render active view SVGs
   if (state.view === 'cascade') {
+    const heroEl = $('#home-hero-banner');
+    if (heroEl) heroEl.innerHTML = renderHomeHeroBanner(state.monthIdx, state.unit);
+    const gridEl = $('#friendly-dams-grid');
+    if (gridEl) {
+      gridEl.innerHTML = renderFriendlyDamCards(state.monthIdx, state.unit, state.selectedDamId);
+      $$('[data-jump-flood]').forEach((b) => b.addEventListener('click', (e) => {
+        e.stopPropagation();
+        state.floodDamId = b.dataset.jumpFlood;
+        state.view = 'flood';
+        renderAll();
+      }));
+      $$('[data-jump-3d]').forEach((b) => b.addEventListener('click', (e) => {
+        e.stopPropagation();
+        state.terrainDamId = b.dataset.jump3d;
+        state.lastTerrainKey = '';
+        state.view = 'terrain';
+        renderAll();
+      }));
+      $$('[data-open-drawer]').forEach((b) => b.addEventListener('click', (e) => {
+        e.stopPropagation();
+        openDrawer(b.dataset.openDrawer);
+      }));
+    }
     $('#cascade-container').innerHTML = renderCascadeSvg(state.monthIdx, state.unit, state.selectedDamId);
-    $('#mini-dams-row').innerHTML = BBMB_DAMS.map((d) => {
-      const s = getDamSnapshot(d, state.monthIdx);
-      return `
-        <article class="mini-dam-card ${state.selectedDamId === d.id ? 'selected' : ''}" data-dam-id="${d.id}">
-          <div class="mini-dam-top">
-            <span class="mini-dam-name">${d.name}</span>
-            <span class="status-pill" style="color:${s.status.color}">${s.status.label}</span>
-          </div>
-          ${renderMiniDamSvg(d, s)}
-          <div class="mini-dam-metrics">
-            <span class="mini-pct" style="color:${s.status.color}">${Math.round(s.fillPct)}%</span>
-            <span class="mini-elev">${fmtElev(s.elevFt, state.unit, 0)}</span>
-          </div>
-        </article>
-      `;
-    }).join('');
+  }
+
+  if (state.view === 'flood') {
+    renderFloodView();
   }
 
   if (state.view === 'dams') {
@@ -747,5 +764,143 @@ function closeNewsroom() {
   if (modal) modal.hidden = true;
 }
 
+/* ---------------- Dedicated View: Google Flood Forecasting Hub ---------------- */
+function renderFloodView() {
+  const dam = damById(state.floodDamId);
+  const sci = DAM_SCIENCE[dam.id];
+  const snap = getDamSnapshot(dam, state.monthIdx);
+
+  $('#ff-title').textContent = `Google Flood Forecasting · ${dam.name} Corridor`;
+  $('#ff-open-hub-btn').href = sci.floodHub.url;
+
+  $('#ff-dam-selector').innerHTML = BBMB_DAMS.map((d) =>
+    `<button class="chip ${d.id === dam.id ? 'active' : ''}" data-ff-dam="${d.id}">${d.name}</button>`
+  ).join('');
+  $$('#ff-dam-selector .chip').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      state.floodDamId = btn.dataset.ffDam;
+      renderFloodView();
+    });
+  });
+
+  let fData = state.googleFloodByDam[dam.id];
+  if (!fData) {
+    state.googleFloodByDam[dam.id] = { _loading: true, ensembleDaily: [] };
+    fetchGoogleFlood(dam.id)
+      .then((data) => {
+        state.googleFloodByDam[dam.id] = data;
+        if (state.view === 'flood' && state.floodDamId === dam.id) renderFloodView();
+      })
+      .catch((err) => {
+        state.googleFloodByDam[dam.id] = {
+          _err: err?.message || 'Unavailable',
+          googleFloodApiStatus: 'OFFLINE',
+          ensembleDaily: [],
+        };
+        if (state.view === 'flood' && state.floodDamId === dam.id) renderFloodView();
+      });
+    fData = state.googleFloodByDam[dam.id];
+  }
+
+  const badgeText = fData._loading
+    ? 'CHECKING GOOGLE FLOOD API...'
+    : fData.googleFloodApiStatus === 'OK'
+      ? 'LIVE · GOOGLE FLOOD API v1'
+      : 'GOOGLE FLOOD HUB + GLOFAS v4 LIVE';
+  $('#ff-source-badge').textContent = badgeText;
+
+  const risk = computeFloodRiskLevel(dam, snap, fData, state.ffRainMult);
+  $('#ff-live-dot').style.background = risk.color;
+  $('#ff-risk-banner').innerHTML = `
+    <div class="ff-risk-strip" style="border-color:${risk.color}">
+      <div class="ff-risk-pill" style="background:${risk.color}">${risk.level}</div>
+      <div class="ff-risk-copy">
+        <strong>${dam.name} (${dam.river} River) — ${Math.round(snap.fillPct)}% full · ${fmtElev(snap.headroomFt, state.unit, 1)} below full level</strong>
+        <p>${risk.desc}</p>
+      </div>
+      <div class="ff-risk-meta">
+        <span>Downstream Town</span>
+        <strong>${sci.floodHub.riverGauge}</strong>
+        <small>Water arrives in ~${sci.floodHub.travelHrs} hrs</small>
+      </div>
+    </div>
+  `;
+
+  $('#ff-ensemble-svg').innerHTML = renderFloodEnsembleSvg(dam, fData, state.unit);
+
+  const activeAlertsCount = (fData.activeFlashFloods || []).length;
+  const apiStatusMsg = fData.googleFloodApiStatus === 'OK'
+    ? `Google Flood Forecasting API v1 is connected. Active flash flood alerts in India: <strong>${activeAlertsCount}</strong>.`
+    : `Google Flood Forecasting API v1 requires pilot allowlisting on this project (<code>${fData.googleFloodApiStatus || 'checking'}</code>), so this chart shows live <strong>Copernicus GloFAS v4</strong> river discharge forecasts paired with direct <strong>Google Flood Hub</strong> links below.`;
+  $('#ff-api-status-note').innerHTML = apiStatusMsg;
+
+  // Scenario simulation outcome
+  $('#ff-lbl-gate').textContent = `${state.ffGatePct}%`;
+  $$('#ff-scenario-chips .chip').forEach((b) => {
+    b.classList.toggle('active', Number(b.dataset.ffRain) === state.ffRainMult);
+  });
+  const sim = simulateFloodRouting({
+    dam,
+    baseElevFt: snap.elevFt,
+    monthIdx: state.monthIdx,
+    dailyWeather: (fData.ensembleDaily || []).map((d) => ({ date: d.date, precipMm: d.rainMm, tempMaxC: d.tempMaxC })),
+    glofasDaily: (fData.ensembleDaily || []).map((d) => ({ dischargeMeanM3s: d.meanM3s, dischargeMaxM3s: d.maxM3s })),
+    siltRegime: state.siltRegime,
+    gateOpeningPct: state.ffGatePct,
+    rainMultiplier: state.ffRainMult,
+  });
+
+  $('#ff-scenario-outcome').innerHTML = `
+    <div class="ff-out-row">
+      <span>Projected 7-Day Peak Level</span>
+      <strong class="mono" style="color:${sim.exceedsFrl ? '#FB7185' : '#10B981'}">${fmtElev(sim.peakElevFt, state.unit, 1)}</strong>
+    </div>
+    <div class="ff-out-row">
+      <span>Peak Inflow Coming In</span>
+      <strong class="mono">${fmtFlow(sim.peakInflowCfs, state.unit)}</strong>
+    </div>
+    <div class="ff-out-row">
+      <span>Peak Spillway Release</span>
+      <strong class="mono">${fmtFlow(sim.peakSpillCfs, state.unit)}</strong>
+    </div>
+    <div class="ff-out-verdict ${sim.exceedsFrl ? 'warn' : 'ok'}">
+      ${sim.exceedsFrl
+        ? `<strong>Heads up:</strong> Under this rain scenario, water would reach or pass full level. Opening spillway gates earlier creates extra safety cushion.`
+        : `<strong>All clear:</strong> Even under this scenario, ${dam.name} stays ${fmtElev(Math.max(0, sim.minHeadroomFt), state.unit, 1)} below its full level.`}
+    </div>
+  `;
+
+  $('#gfh-corridors-grid').innerHTML = renderGoogleFloodHubCorridors(state.floodDamId, state.unit);
+  $$('[data-select-flood-dam]').forEach((b) => {
+    b.addEventListener('click', () => {
+      state.floodDamId = b.dataset.selectFloodDam;
+      renderFloodView();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+  });
+}
+
+// Bind quick-jump chips and Flood Forecast interactive controls once DOM is ready
+$$('[data-view-jump]').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    state.view = btn.dataset.viewJump;
+    renderAll();
+  });
+});
+$$('#ff-scenario-chips .chip').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    state.ffRainMult = Number(btn.dataset.ffRain);
+    renderFloodView();
+  });
+});
+const ffGateSlider = $('#ff-gate-slider');
+if (ffGateSlider) {
+  ffGateSlider.addEventListener('input', (e) => {
+    state.ffGatePct = Number(e.target.value);
+    renderFloodView();
+  });
+}
+
 init();
+
 

@@ -110,58 +110,46 @@
         </div>
       </div>
 
-      <nav class="nav-tabs" aria-label="Views">
+      <nav class="nav-tabs" aria-label="Primary Views">
         <button class="nav-tab active" data-view="cascade" id="tab-cascade">
-          <svg viewBox="0 0 18 18" width="14" height="14" aria-hidden="true"><path d="M2 5 C6 5 6 9 10 9 L16 9 M2 13 C7 13 8 9 12 9" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="10" cy="9" r="2" fill="currentColor"/></svg>
-          <span>CASCADE</span>
+          <svg viewBox="0 0 18 18" width="14" height="14" aria-hidden="true"><path d="M2.5 8.5 L9 3 L15.5 8.5 V15 H10.8 V10.8 H7.2 V15 H2.5 Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>
+          <span>Home</span>
         </button>
-        <button class="nav-tab" data-view="dams" id="tab-dams">
-          <svg viewBox="0 0 18 18" width="14" height="14" aria-hidden="true"><path d="M2 14 L7 14 L10 4 L12 4 L15 14 L16 14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M2 10 L8 10" stroke="currentColor" stroke-width="1.6"/></svg>
-          <span>DAMS</span>
-        </button>
-        <button class="nav-tab" data-view="basin" id="tab-basin">
-          <svg viewBox="0 0 18 18" width="14" height="14" aria-hidden="true"><path d="M2 12 C5 8 7 13 11 7 C13 4 15 6 16 4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><circle cx="7" cy="10" r="1.8" fill="currentColor"/><circle cx="12.5" cy="6" r="1.8" fill="currentColor"/></svg>
-          <span>BASIN</span>
-        </button>
-        <button class="nav-tab" data-view="history" id="tab-history">
-          <svg viewBox="0 0 18 18" width="14" height="14" aria-hidden="true"><path d="M2 13 L6 9 L9 11 L13 5 L16 7" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/><line x1="2" y1="15" x2="16" y2="15" stroke="currentColor" stroke-width="1.2" opacity="0.5"/></svg>
-          <span>CYCLE</span>
-        </button>
-        <button class="nav-tab" data-view="share" id="tab-share">
-          <svg viewBox="0 0 18 18" width="14" height="14" aria-hidden="true"><path d="M2 4 H7 C10 4 10 9 16 9 M2 14 H7 C10 14 10 9 16 9" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
-          <span>SHARE</span>
-        </button>
-        <button class="nav-tab" data-view="ops" id="tab-ops">
-          <svg viewBox="0 0 18 18" width="14" height="14" aria-hidden="true"><path d="M3 4 H15 V14 H3 Z M3 9 H15 M9 4 V14" fill="none" stroke="currentColor" stroke-width="1.4"/><circle cx="9" cy="9" r="2" fill="currentColor"/></svg>
-          <span>OPS</span>
+        <button class="nav-tab" data-view="flood" id="tab-flood">
+          <svg viewBox="0 0 18 18" width="14" height="14" aria-hidden="true"><path d="M2 10.5 C4.5 8.5 6.5 12.5 9 10.5 C11.5 8.5 13.5 12.5 16 10.5 M2 14 C4.5 12 6.5 16 9 14 C11.5 12 13.5 16 16 14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path d="M9 2.5 L12.5 7.5 H5.5 Z" fill="currentColor" opacity="0.85"/></svg>
+          <span>Flood Forecast</span>
         </button>
         <button class="nav-tab" data-view="terrain" id="tab-terrain">
           <svg viewBox="0 0 18 18" width="14" height="14" aria-hidden="true"><polygon points="2,14 7,5 11,10 13,7 16,14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><circle cx="13" cy="4" r="1.5" fill="currentColor"/></svg>
-          <span>3D·SAT</span>
+          <span>3D &amp; Maps</span>
         </button>
         <button class="nav-tab" data-view="hydromet" id="tab-hydromet">
-          <svg viewBox="0 0 18 18" width="14" height="14" aria-hidden="true"><path d="M4 11 C4 8 6.5 6 9 6 C11.5 6 14 8 14 11" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path d="M6 14.5 L7 12 M9 15 L9 12 M12 14.5 L11 12" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
-          <span>HYDRO·MET</span>
+          <svg viewBox="0 0 18 18" width="14" height="14" aria-hidden="true"><path d="M9 2.5 C9 2.5 4.5 7.8 4.5 11.2 C4.5 13.7 6.5 15.5 9 15.5 C11.5 15.5 13.5 13.7 13.5 11.2 C13.5 7.8 9 2.5 9 2.5 Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>
+          <span>Water &amp; Silt</span>
+        </button>
+        <button class="nav-tab" data-view="ops" id="tab-ops">
+          <svg viewBox="0 0 18 18" width="14" height="14" aria-hidden="true"><path d="M3 4 H15 V14 H3 Z M3 9 H15 M9 4 V14" fill="none" stroke="currentColor" stroke-width="1.4"/><circle cx="9" cy="9" r="2" fill="currentColor"/></svg>
+          <span>Gates &amp; Alerts</span>
         </button>
       </nav>
 
       <div class="controls">
-        <button class="alert-pill mono" id="btn-newsroom" title="Broadcast Anchor Briefing">
+        <button class="alert-pill" id="btn-newsroom" title="Open TV Newsroom Anchor Briefing">
           <span class="dot-live"></span>
-          <span>BRIEF</span>
+          <span>News Brief</span>
         </button>
         <button class="alert-pill mono" id="btn-alerts" title="Active Alerts" aria-label="View BBMB alerts">
           <svg viewBox="0 0 18 18" width="13" height="13" aria-hidden="true"><path d="M9 2.5 L15.5 14 H2.5 Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><line x1="9" y1="7" x2="9" y2="10.2" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><circle cx="9" cy="12.2" r="0.9" fill="currentColor"/></svg>
           <span id="alert-count">0</span>
         </button>
         <div class="unit-toggle" role="group" aria-label="Units">
-          <button class="unit-btn active" data-unit="imperial" id="unit-imperial">FT·CS</button>
-          <button class="unit-btn" data-unit="metric" id="unit-metric">M·m³s</button>
+          <button class="unit-btn active" data-unit="imperial" id="unit-imperial" title="Feet, TMC &amp; Cusecs">ft · cs</button>
+          <button class="unit-btn" data-unit="metric" id="unit-metric" title="Meters, BCM &amp; Cumecs">m · m³/s</button>
         </div>
         <button class="icon-btn" id="btn-export-csv" title="Export CSV" aria-label="Export CSV">
           <svg viewBox="0 0 18 18" width="16" height="16"><path d="M9 3 V11 M5.5 8 L9 11.5 L12.5 8 M3 14.5 H15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
         </button>
-        <button class="icon-btn" id="btn-theme" title="Theme" aria-label="Toggle theme">
+        <button class="icon-btn" id="btn-theme" title="Light / Dark Theme" aria-label="Toggle theme">
           <svg viewBox="0 0 18 18" width="16" height="16" id="theme-icon"><circle cx="9" cy="9" r="3.5" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M9 2 V3.5 M9 14.5 V16 M2 9 H3.5 M14.5 9 H16 M4.1 4.1 L5.2 5.2 M12.8 12.8 L13.9 13.9 M13.9 4.1 L12.8 5.2 M5.2 12.8 L4.1 13.9" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
         </button>
       </div>
@@ -172,26 +160,116 @@
 
     <!-- Main Dynamic View Canvas -->
     <main class="main-canvas" id="main-canvas">
-      <!-- View 1: CASCADE (Hero Hydraulic Schematic + Dam Strip) -->
+      <!-- View 1: HOME (Plain-English Safety Banner + Photo Dam Cards + River Cascade Schematic) -->
       <section class="view active" id="view-cascade">
+        <div id="home-hero-banner"></div>
+        <div class="friendly-dams-grid" id="friendly-dams-grid"></div>
+
         <div class="panel panel-cascade">
           <div class="panel-head">
             <div class="panel-title-group">
               <span class="dot-live"></span>
-              <h2>SUTLEJ · BEAS · BSL</h2>
-              <span class="tag mono">5 STRUCTURES · 6 PH</span>
+              <h2>How the Rivers &amp; Dams Connect</h2>
+              <span class="tag mono">Sutlej · Beas · Tunnel Link</span>
             </div>
-            <div class="legend-inline mono">
-              <span><i class="lg-line lg-river"></i>RIVER</span>
-              <span><i class="lg-line lg-tunnel"></i>TUNNEL</span>
-              <span><i class="lg-line lg-canal"></i>CANAL</span>
-              <span><i class="lg-dot lg-pwr"></i>MW</span>
+            <div class="chip-group">
+              <button class="chip" data-view-jump="dams">Dam Cutaways →</button>
+              <button class="chip" data-view-jump="history">2026 Trends →</button>
+              <button class="chip" data-view-jump="share">State Shares →</button>
             </div>
           </div>
           <div class="cascade-wrap" id="cascade-container"></div>
         </div>
+        <div class="mini-dams-row" id="mini-dams-row" hidden></div>
+      </section>
 
-        <div class="mini-dams-row" id="mini-dams-row"></div>
+      <!-- View 1B: FLOOD FORECAST (Google Flood Forecasting API + Flood Hub + GloFAS v4 Ensemble) -->
+      <section class="view" id="view-flood">
+        <div class="panel flood-hero-panel">
+          <div class="panel-head">
+            <div class="panel-title-group">
+              <span class="dot-live" id="ff-live-dot"></span>
+              <h2 id="ff-title">Google Flood Forecasting · Bhakra Corridor</h2>
+              <span class="tag mono" id="ff-source-badge">CHECKING GOOGLE FLOOD API...</span>
+            </div>
+            <div class="chip-group" id="ff-dam-selector"></div>
+          </div>
+          <div id="ff-risk-banner"></div>
+        </div>
+
+        <div class="flood-main-grid">
+          <div class="panel">
+            <div class="panel-head">
+              <div class="panel-title-group">
+                <h2>7-Day River Flow Forecast</h2>
+                <span class="tag mono">Expected Flow + Possible Peak Range</span>
+              </div>
+              <a class="chip active" id="ff-open-hub-btn" href="https://sites.research.google/floods/" target="_blank" rel="noopener">Open Google Flood Hub ↗</a>
+            </div>
+            <div class="ff-chart-wrap" id="ff-ensemble-svg"></div>
+            <div class="ff-api-note" id="ff-api-status-note"></div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-head">
+              <div class="panel-title-group">
+                <h2>Test a Rain Scenario</h2>
+                <span class="tag mono">What if heavy rain hits?</span>
+              </div>
+            </div>
+            <div class="ff-sim-body">
+              <div class="chip-group" id="ff-scenario-chips">
+                <button class="chip active" data-ff-rain="1.0">Normal</button>
+                <button class="chip" data-ff-rain="2.0">Heavy Monsoon</button>
+                <button class="chip" data-ff-rain="3.0">Cloudburst</button>
+                <button class="chip" data-ff-rain="4.0">Extreme Flood</button>
+              </div>
+              <div class="slider-group" style="margin-top:12px;">
+                <div class="slider-row">
+                  <div class="slider-lbl"><span>Spillway Gate Opening</span><strong class="mono" id="ff-lbl-gate">20%</strong></div>
+                  <input type="range" id="ff-gate-slider" min="0" max="100" step="5" value="20" />
+                </div>
+              </div>
+              <div id="ff-scenario-outcome" class="ff-outcome-box"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel" style="margin-top:14px;">
+          <div class="panel-head">
+            <div class="panel-title-group">
+              <h2>Google Flood Hub River Corridors</h2>
+              <span class="tag mono">Direct links to live inundation maps downstream of every BBMB dam</span>
+            </div>
+          </div>
+          <div class="gfh-grid" id="gfh-corridors-grid"></div>
+        </div>
+
+        <div class="panel ff-safety-panel" style="margin-top:14px;">
+          <div class="panel-head">
+            <div class="panel-title-group">
+              <h2>Official Flood Resources &amp; Citizen Safety</h2>
+            </div>
+          </div>
+          <div class="ff-safety-grid">
+            <a class="ff-link-card" href="https://sites.research.google/floods/" target="_blank" rel="noopener">
+              <strong>Google Flood Hub ↗</strong>
+              <span>Global AI riverine &amp; flash flood alerts, 7-day forecasts, and street-level inundation maps.</span>
+            </a>
+            <a class="ff-link-card" href="https://ffs.india-water.gov.in/" target="_blank" rel="noopener">
+              <strong>CWC Flood Forecast (India) ↗</strong>
+              <span>Official Central Water Commission hourly river gauge &amp; inflow bulletins across Sutlej &amp; Beas.</span>
+            </a>
+            <a class="ff-link-card" href="https://mausam.imd.gov.in/" target="_blank" rel="noopener">
+              <strong>IMD Weather Warnings ↗</strong>
+              <span>India Meteorological Department district rainfall &amp; cloudburst warnings for Himachal &amp; Punjab.</span>
+            </a>
+            <div class="ff-link-card ff-checklist">
+              <strong>Safety Tip</strong>
+              <span>Always move away from riverbanks if spillway sirens sound. Water from Bhakra reaches Ropar in ~6.5 hrs, and Pong reaches Mirthal in ~4.5 hrs.</span>
+            </div>
+          </div>
+        </div>
       </section>
 
       <!-- View 2: DAMS (Full Architectural SVG Cutaways + Inspector) -->

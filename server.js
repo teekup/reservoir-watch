@@ -48,6 +48,7 @@ function buildAuthenticatedBundle() {
     'units.js',
     'data.js',
     'science.js',
+    'friendly.js',
     'svg-gauges.js',
     'svg-cascade.js',
     'svg-dams.js',
@@ -478,6 +479,131 @@ app.get('/api/weather', requireAuthorizedUser, async (req, res) => {
     return res.json(payload);
   } catch (err) {
     return res.status(502).json({ error: 'Weather & Flood proxy failed' });
+  }
+});
+
+const googleFloodCache = new Map();
+
+/**
+ * Google Flood Forecasting API v1 proxy (https://floodforecasting.googleapis.com/v1/)
+ * Probes flashFloods:search & floodStatus:searchLatestFloodStatusByArea when GOOGLE_FLOOD_API_KEY
+ * (or allowlisted GOOGLE_MAPS_API_KEY) is enabled, and always enriches with live GloFAS v4
+ * river discharge ensemble + 7-day Open-Meteo precipitation so forecasts remain active.
+ */
+app.get('/api/google-flood', requireAuthorizedUser, async (req, res) => {
+  const damId = String(req.query.damId || 'bhakra');
+  const loc = DAM_LOCATIONS[damId];
+  if (!loc) return res.status(400).json({ error: 'Unknown damId' });
+
+  const cached = googleFloodCache.get(damId);
+  if (cached && Date.now() - cached.ts < 15 * 60 * 1000) {
+    return res.json(cached.data);
+  }
+
+  const floodKey = process.env.GOOGLE_FLOOD_API_KEY || process.env.GOOGLE_MAPS_API_KEY || '';
+  let googleFloodApiStatus = floodKey ? 'PROBING' : 'NO_KEY';
+  let googleFlashFloods = [];
+  let googleFloodStatuses = [];
+
+  if (floodKey) {
+    try {
+      const ffUrl = new URL('https://floodforecasting.googleapis.com/v1/flashFloods:search');
+      ffUrl.searchParams.set('key', floodKey);
+      const fsUrl = new URL('https://floodforecasting.googleapis.com/v1/floodStatus:searchLatestFloodStatusByArea');
+      fsUrl.searchParams.set('key', floodKey);
+
+      const [ffRes, fsRes] = await Promise.all([
+        fetch(ffUrl.toString(), {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ regionCodes: ['IN'], pageSize: 25 }),
+        }),
+        fetch(fsUrl.toString(), {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            loop: {
+              vertices: [
+                { latitude: 30.8, longitude: 75.2 },
+                { latitude: 30.8, longitude: 77.6 },
+                { latitude: 32.4, longitude: 77.6 },
+                { latitude: 32.4, longitude: 75.2 },
+              ],
+            },
+            includeNonQualityVerified: true,
+            pageSize: 50,
+          }),
+        }),
+      ]);
+
+      if (ffRes.ok || fsRes.ok) {
+        googleFloodApiStatus = 'OK';
+        if (ffRes.ok) {
+          const ffJson = await ffRes.json();
+          googleFlashFloods = ffJson.flashFloodEvents || [];
+        }
+        if (fsRes.ok) {
+          const fsJson = await fsRes.json();
+          googleFloodStatuses = fsJson.floodStatuses || [];
+        }
+      } else {
+        const statusCode = fsRes.status || ffRes.status;
+        googleFloodApiStatus = statusCode === 403 ? 'API_NOT_ENABLED_OR_PILOT_LOCKED' : `HTTP_${statusCode}`;
+      }
+    } catch (_err) {
+      googleFloodApiStatus = 'PROBE_ERROR';
+    }
+  }
+
+  // Always pair with live GloFAS v4 ensemble river discharge & Open-Meteo 7-day rain
+  try {
+    const glofasUrl = new URL('https://flood-api.open-meteo.com/v1/flood');
+    glofasUrl.searchParams.set('latitude', String(loc.lat));
+    glofasUrl.searchParams.set('longitude', String(loc.lon));
+    glofasUrl.searchParams.set('daily', 'river_discharge,river_discharge_mean,river_discharge_max,river_discharge_p75');
+    glofasUrl.searchParams.set('forecast_days', '7');
+
+    const rainUrl = new URL('https://api.open-meteo.com/v1/forecast');
+    rainUrl.searchParams.set('latitude', String(loc.lat));
+    rainUrl.searchParams.set('longitude', String(loc.lon));
+    rainUrl.searchParams.set('daily', 'precipitation_sum,precipitation_probability_max,temperature_2m_max');
+    rainUrl.searchParams.set('timezone', 'Asia/Kolkata');
+    rainUrl.searchParams.set('forecast_days', '7');
+
+    const [gfRes, rainRes] = await Promise.all([
+      fetch(glofasUrl.toString()),
+      fetch(rainUrl.toString()),
+    ]);
+    const gfJson = gfRes.ok ? await gfRes.json() : null;
+    const rainJson = rainRes.ok ? await rainRes.json() : null;
+
+    const ensembleDaily = (gfJson?.daily?.time || []).map((date, idx) => ({
+      date,
+      dischargeM3s: gfJson.daily.river_discharge?.[idx] ?? null,
+      meanM3s: gfJson.daily.river_discharge_mean?.[idx] ?? null,
+      p75M3s: gfJson.daily.river_discharge_p75?.[idx] ?? null,
+      maxM3s: gfJson.daily.river_discharge_max?.[idx] ?? null,
+      rainMm: rainJson?.daily?.precipitation_sum?.[idx] ?? 0,
+      rainProbPct: rainJson?.daily?.precipitation_probability_max?.[idx] ?? 0,
+      tempMaxC: rainJson?.daily?.temperature_2m_max?.[idx] ?? null,
+    }));
+
+    const payload = {
+      damId,
+      fetchedAt: new Date().toISOString(),
+      googleFloodApiStatus,
+      floodHubUrl: `https://sites.research.google/floods/l/${loc.lat.toFixed(2)}/${loc.lon.toFixed(2)}/9`,
+      activeFlashFloods: googleFlashFloods,
+      googleFloodStatuses,
+      ensembleDaily,
+      dataSourceLabel: googleFloodApiStatus === 'OK'
+        ? 'Google Flood Forecasting API v1 + GloFAS v4'
+        : 'Google Flood Hub Links + Live GloFAS v4 Ensemble',
+    };
+    googleFloodCache.set(damId, { ts: Date.now(), data: payload });
+    return res.json(payload);
+  } catch (_err) {
+    return res.status(502).json({ error: 'Flood forecasting proxy failed' });
   }
 });
 

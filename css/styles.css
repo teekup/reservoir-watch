@@ -1658,13 +1658,506 @@ body {
   margin-right: 8px;
 }
 
+/* ---------- Friendly Home Safety Banner & Photo Dam Cards ---------- */
+.hero-safety-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  padding: 20px 22px;
+  margin-bottom: 16px;
+  border-radius: 16px;
+  border: 1px solid var(--border-strong);
+  background: linear-gradient(135deg, rgba(16, 185, 129, 0.14) 0%, rgba(14, 165, 233, 0.08) 100%);
+}
+
+.hero-safety-banner.hero-watch {
+  background: linear-gradient(135deg, rgba(245, 158, 11, 0.18) 0%, rgba(225, 29, 72, 0.10) 100%);
+  border-color: rgba(245, 158, 11, 0.45);
+}
+
+.hero-safety-banner.hero-low {
+  background: linear-gradient(135deg, rgba(56, 189, 248, 0.16) 0%, rgba(99, 102, 241, 0.10) 100%);
+  border-color: rgba(56, 189, 248, 0.4);
+}
+
+.hero-safety-left {
+  flex: 1 1 380px;
+}
+
+.hero-pill {
+  display: inline-block;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: #34D399;
+  margin-bottom: 6px;
+}
+
+.hero-watch .hero-pill { color: #FBBF24; }
+.hero-low .hero-pill { color: #38BDF8; }
+
+.hero-safety-left h2 {
+  font-size: 22px;
+  line-height: 1.25;
+  letter-spacing: -0.02em;
+  margin: 0 0 6px;
+  color: var(--ink);
+}
+
+.hero-safety-left p {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: var(--ink-muted);
+}
+
+.hero-safety-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(115px, 1fr));
+  gap: 10px;
+}
+
+.hs-stat {
+  background: rgba(7, 17, 29, 0.42);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 10px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.hs-label {
+  font-size: 11px;
+  color: var(--ink-muted);
+}
+
+.hs-stat strong {
+  font-size: 20px;
+  color: var(--ink);
+}
+
+.hs-stat small {
+  font-size: 10.5px;
+  color: var(--ink-dim);
+}
+
+.friendly-dams-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(255px, 1fr));
+  gap: 14px;
+  margin-bottom: 16px;
+}
+
+.friendly-dam-card {
+  background: var(--bg-panel);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  transition: transform 0.18s ease, border-color 0.18s ease;
+}
+
+.friendly-dam-card:hover {
+  transform: translateY(-2px);
+  border-color: var(--accent);
+}
+
+.friendly-dam-card.selected {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px rgba(34, 211, 238, 0.35);
+}
+
+.fdc-photo-wrap {
+  position: relative;
+  height: 132px;
+  background: var(--bg-page);
+  overflow: hidden;
+}
+
+.fdc-photo-wrap img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.fdc-badge {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  color: #06101C;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  padding: 4px 8px;
+  border-radius: 999px;
+}
+
+.fdc-river {
+  position: absolute;
+  bottom: 8px;
+  left: 10px;
+  background: rgba(6, 16, 28, 0.78);
+  color: #F8FAFC;
+  font-size: 10.5px;
+  padding: 3px 8px;
+  border-radius: 6px;
+}
+
+.fdc-body {
+  padding: 13px 14px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  flex: 1;
+}
+
+.fdc-title-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.fdc-title-row h3 {
+  margin: 0;
+  font-size: 16px;
+  color: var(--ink);
+}
+
+.fdc-res {
+  margin: 2px 0 0;
+  font-size: 12px;
+  color: var(--ink-dim);
+}
+
+.fdc-pct {
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.fdc-bar-track {
+  width: 100%;
+  height: 8px;
+  background: var(--bg-page);
+  border-radius: 999px;
+  overflow: hidden;
+  border: 1px solid var(--border);
+}
+
+.fdc-bar-fill {
+  height: 100%;
+  border-radius: 999px;
+  transition: width 0.35s ease;
+}
+
+.fdc-metrics {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+
+.fdc-metrics > div {
+  background: var(--bg-page);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 7px 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.fdc-metrics span {
+  font-size: 9.5px;
+  color: var(--ink-dim);
+}
+
+.fdc-metrics strong {
+  font-size: 11.5px;
+  color: var(--ink);
+}
+
+.fdc-metrics small {
+  font-size: 9.5px;
+  color: var(--ink-muted);
+}
+
+.fdc-trend {
+  font-size: 11.5px;
+  color: var(--ink-muted);
+}
+
+.fdc-actions {
+  display: grid;
+  grid-template-columns: 1.2fr 0.85fr 0.85fr;
+  gap: 6px;
+  margin-top: auto;
+}
+
+.fdc-btn {
+  border: 1px solid var(--border-strong);
+  background: var(--bg-page);
+  color: var(--ink);
+  font-size: 11.5px;
+  font-weight: 600;
+  padding: 7px 8px;
+  border-radius: 8px;
+  cursor: pointer;
+  text-align: center;
+  text-decoration: none;
+  transition: background 0.16s ease, border-color 0.16s ease;
+}
+
+.fdc-btn:hover {
+  border-color: var(--accent);
+  background: var(--bg-elev);
+}
+
+.fdc-btn-primary {
+  background: rgba(34, 211, 238, 0.15);
+  border-color: rgba(34, 211, 238, 0.45);
+  color: var(--accent);
+}
+
+/* ---------- Dedicated Google Flood Forecasting Hub ---------- */
+.flood-hero-panel {
+  margin-bottom: 14px;
+}
+
+.ff-risk-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
+  margin: 12px 14px 14px;
+  padding: 14px 16px;
+  border-radius: 12px;
+  border: 1.5px solid #10B981;
+  background: var(--bg-page);
+}
+
+.ff-risk-pill {
+  color: #06101C;
+  font-weight: 800;
+  font-size: 12px;
+  letter-spacing: 0.05em;
+  padding: 8px 14px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+.ff-risk-copy {
+  flex: 1 1 300px;
+}
+
+.ff-risk-copy strong {
+  display: block;
+  font-size: 15px;
+  color: var(--ink);
+  margin-bottom: 3px;
+}
+
+.ff-risk-copy p {
+  margin: 0;
+  font-size: 13px;
+  color: var(--ink-muted);
+}
+
+.ff-risk-meta {
+  display: flex;
+  flex-direction: column;
+  text-align: right;
+  font-size: 11px;
+  color: var(--ink-dim);
+}
+
+.ff-risk-meta strong {
+  color: var(--ink);
+  font-size: 13px;
+}
+
+.flood-main-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.45fr) minmax(300px, 0.85fr);
+  gap: 14px;
+}
+
+.ff-chart-wrap {
+  padding: 12px 14px 6px;
+}
+
+.ff-empty {
+  padding: 48px 16px;
+  text-align: center;
+  color: var(--ink-muted);
+  font-size: 13px;
+}
+
+.ff-api-note {
+  margin: 0 14px 14px;
+  padding: 9px 12px;
+  border-radius: 8px;
+  background: var(--bg-page);
+  border: 1px solid var(--border);
+  font-size: 12px;
+  color: var(--ink-muted);
+  line-height: 1.45;
+}
+
+.ff-sim-body {
+  padding: 12px 14px 14px;
+}
+
+.ff-outcome-box {
+  margin-top: 12px;
+  background: var(--bg-page);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.ff-out-row {
+  display: flex;
+  justify-content: space-between;
+  font-size: 12.5px;
+  color: var(--ink-muted);
+}
+
+.ff-out-verdict {
+  margin-top: 4px;
+  padding: 9px 11px;
+  border-radius: 8px;
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.ff-out-verdict.ok {
+  background: rgba(16, 185, 129, 0.14);
+  border: 1px solid rgba(16, 185, 129, 0.35);
+  color: #6EE7B7;
+}
+
+.ff-out-verdict.warn {
+  background: rgba(244, 63, 94, 0.14);
+  border: 1px solid rgba(244, 63, 94, 0.4);
+  color: #FDA4AF;
+}
+
+.gfh-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 12px;
+  padding: 12px 14px 14px;
+}
+
+.gfh-card {
+  background: var(--bg-page);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.gfh-card.active {
+  border-color: var(--accent);
+}
+
+.gfh-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.gfh-top strong {
+  display: block;
+  font-size: 14px;
+  color: var(--ink);
+}
+
+.gfh-top span {
+  font-size: 11.5px;
+  color: var(--ink-dim);
+}
+
+.gfh-travel {
+  font-size: 10.5px;
+  color: var(--accent);
+  white-space: nowrap;
+}
+
+.gfh-mid {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  font-size: 12px;
+  color: var(--ink-muted);
+}
+
+.gfh-actions {
+  display: grid;
+  grid-template-columns: 0.9fr 1.2fr;
+  gap: 8px;
+  margin-top: auto;
+}
+
+.ff-safety-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 12px;
+  padding: 12px 14px 14px;
+}
+
+.ff-link-card {
+  background: var(--bg-page);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 13px 14px;
+  text-decoration: none;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  transition: border-color 0.16s ease;
+}
+
+a.ff-link-card:hover {
+  border-color: var(--accent);
+}
+
+.ff-link-card strong {
+  font-size: 13.5px;
+  color: var(--accent);
+}
+
+.ff-link-card span {
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--ink-muted);
+}
+
+.ff-checklist strong {
+  color: #34D399;
+}
+
 /* ---------- Responsive ---------- */
 @media (max-width: 1120px) {
   .telemetry-strip { grid-template-columns: repeat(2, 1fr); }
   .mini-dams-row { grid-template-columns: repeat(3, 1fr); }
   .basin-split,
   .terrain-grid,
-  .hydromet-split { grid-template-columns: 1fr; }
+  .hydromet-split,
+  .flood-main-grid { grid-template-columns: 1fr; }
+  .hero-safety-stats { width: 100%; }
   .weather-strip { grid-template-columns: repeat(3, 1fr); }
   .nr-grid { grid-template-columns: repeat(2, 1fr); }
   .alerts-grid { grid-template-columns: repeat(2, 1fr); }
@@ -1673,6 +2166,8 @@ body {
 
 @media (max-width: 780px) {
   .app-shell { padding: 10px 12px 20px; }
+  .hero-safety-stats { grid-template-columns: 1fr; }
+  .ff-risk-meta { text-align: left; }
   .cutaway-grid { grid-template-columns: 1fr; }
   .cutaway-card.featured { grid-column: span 1; }
   .mini-dams-row { grid-template-columns: repeat(2, 1fr); }
